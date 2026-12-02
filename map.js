@@ -1,33 +1,39 @@
 /* =========================================================
-   Café Finder — interactive map page (Leaflet + OpenStreetMap)
-   List and map stay in sync: pick a café in either one and the
-   other highlights it.
+   Café Finder — Home: map + "Nearby Cafes" (Leaflet + OpenStreetMap)
+   The list shows cafés in the part of the map you're looking at.
+   Pick a card and its pin highlights; pick a pin and its card does.
    ========================================================= */
 (function ($) {
   "use strict";
 
   $(function () {
-    if ($("body").data("page") !== "map" || !window.L) return;
+    if ($("body").data("page") !== "home" || !window.L) return;
     var CF = window.CF, Store = CF.Store, esc = CF.esc;
-
     var isDesktop = function () { return window.matchMedia("(min-width: 900px)").matches; };
-    var PANEL_W = 412; // desktop list panel width incl. margin
 
-    var state = { q: "", filter: "all", active: null, visible: [] };
+    var pref = Store.prefs()[0];
+    var state = {
+      q: "",
+      filter: pref && CF.availableFilters().some(function (f) { return f.key === pref; }) ? pref : "all",
+      active: null,
+      me: null
+    };
     var markers = {};
-    var $panel = $("#mapPanel"), $list = $("#mapList"), $preview = $("#preview");
+    var $layout = $(".home-layout"), $list = $("#cafeList"), $sheet = $("#sheet"), $preview = $("#preview"), $header = $(".header-section");
+
+    // Avatar initial (the original "M" bubble) from the profile name
+    $("#avatarInitial").text((Store.profile().name || "?").charAt(0).toUpperCase());
 
     /* ---------- Map ---------- */
-    var map = L.map("map", { zoomControl: false, tap: true }).setView([43.6555, -79.392], 13);
+    var map = L.map("map", { zoomControl: false }).setView([43.6555, -79.392], 14);
     CF.tiles().addTo(map);
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
-    // "Near me" button
     var Locate = L.Control.extend({
       options: { position: "bottomright" },
       onAdd: function () {
         var el = L.DomUtil.create("div", "leaflet-bar");
-        el.innerHTML = '<a href="#" class="map-ctrl-btn" title="Show my location" role="button" aria-label="Show my location"><i class="bi bi-cursor"></i></a>';
+        el.innerHTML = '<a href="#" class="map-ctrl-btn" title="Cafés near me" role="button" aria-label="Show cafés near me"><i class="bi bi-cursor"></i></a>';
         L.DomEvent.disableClickPropagation(el);
         L.DomEvent.on(el.firstChild, "click", function (e) { L.DomEvent.preventDefault(e); locate(); });
         return el;
@@ -38,59 +44,102 @@
     var meMarker;
     function locate() {
       if (!navigator.geolocation) { CF.toast("Location isn't available in this browser"); return; }
-      CF.toast("Finding you…");
+      CF.toast("Finding cafés near you…");
       navigator.geolocation.getCurrentPosition(function (pos) {
-        var ll = [pos.coords.latitude, pos.coords.longitude];
+        state.me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        var ll = [state.me.lat, state.me.lng];
         if (meMarker) meMarker.setLatLng(ll);
         else meMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(map);
-        map.flyTo(ll, 15, { duration: 0.8 });
+        $("#locationTitle").text("Near you");
+        moveTo(L.latLng(ll), 15);
       }, function () { CF.toast("Couldn't get your location"); }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
     var layer = L.layerGroup().addTo(map);
     CF.cafes.forEach(function (c) {
       var m = L.marker([c.lat, c.lng], { icon: CF.pinIcon(Store.isSaved(c.id)), title: c.name, riseOnHover: true, alt: c.name });
-      m.bindTooltip(esc(c.name), { direction: "top", offset: [0, -10], className: "cafe-tip" });
+      m.bindTooltip(esc(c.name), { direction: "top", className: "cafe-tip" });
       m.on("click", function () { select(c.id, "marker"); });
       markers[c.id] = m;
     });
 
-    /* ---------- Filters + list ---------- */
-    function filtered() {
-      return CF.sortCafes(CF.cafes.filter(function (c) { return CF.matchesFilter(c, state.filter) && CF.matchesQuery(c, state.q); }));
-    }
-
-    function listItem(c) {
-      return '<div class="list-item' + (c.id === state.active ? " active" : "") + '" data-id="' + esc(c.id) + '" role="button" tabindex="0" aria-label="Show ' + esc(c.name) + ' on the map">' +
-        CF.art(c) +
-        '<div class="info"><h3>' + esc(c.name) + '</h3><div class="meta">' + esc(c.category) + " · " + esc(CF.street(c)) + "</div></div>" +
-        CF.saveBtn(c) + "</div>";
-    }
-
-    function render(fit) {
-      var $chips = $("#mapChips"), scroll = $chips.scrollLeft();
-      $chips.html(CF.chipsHTML(state.filter)).scrollLeft(scroll);
-      var list = filtered();
-      state.visible = list.map(function (c) { return c.id; });
-      $("#mapCount").text(list.length + (list.length === 1 ? " café" : " cafés") + " on the map");
-      $list.html(list.length ? list.map(listItem).join("") :
-        '<div class="empty" style="margin:10px 6px"><i class="bi bi-cup"></i><h3>No matches</h3>Try another search or filter.</div>');
-
-      layer.clearLayers();
-      list.forEach(function (c) { layer.addLayer(markers[c.id]); });
-      if (state.active && state.visible.indexOf(state.active) === -1) deselect();
-      if (state.active) setMarkerActive(state.active, true);
-
-      if (fit && list.length) {
-        var b = L.latLngBounds(list.map(function (c) { return [c.lat, c.lng]; }));
-        map.flyToBounds(b, fitPadding({ maxZoom: 16, duration: 0.6 }));
+    /* ---------- Space the map can use (not under the header, sheet or preview) ---------- */
+    function insets(withPreview) {
+      if (isDesktop()) {
+        var top = withPreview && $preview.hasClass("show") ? $preview.outerHeight() + 24 : 20;
+        return { top: top, left: 412, right: 20, bottom: 20 };
       }
+      var bottom = $sheet.outerHeight() + 16 + (withPreview ? $preview.outerHeight() + 10 : 0);
+      return { top: $header.outerHeight() + 12, left: 16, right: 56, bottom: bottom };
+    }
+    function syncSheetHeight() { $layout[0].style.setProperty("--sheet-h", $sheet.outerHeight() + "px"); }
+
+    var programmatic = false;
+    function moveTo(latlng, zoom, withPreview) {
+      var ins = insets(withPreview);
+      var size = map.getSize();
+      var targetX = (ins.left + size.x - ins.right) / 2, targetY = (ins.top + size.y - ins.bottom) / 2;
+      var pt = map.project(latlng, zoom).add([size.x / 2 - targetX, size.y / 2 - targetY]);
+      programmatic = true;
+      map.flyTo(map.unproject(pt, zoom), zoom, { duration: 0.6 });
+    }
+    function fitTo(list, instant) {
+      if (!list.length) return;
+      var ins = insets(false);
+      var bounds = L.latLngBounds(list.map(function (c) { return [c.lat, c.lng]; }));
+      var opts = { paddingTopLeft: [ins.left, ins.top], paddingBottomRight: [ins.right, ins.bottom], maxZoom: 16 };
+      if (instant) { map.fitBounds(bounds, $.extend(opts, { animate: false })); renderList(); return; }
+      programmatic = true;
+      map.flyToBounds(bounds, $.extend(opts, { duration: 0.6 }));
     }
 
-    function fitPadding(opts) {
-      if (isDesktop()) { opts.paddingTopLeft = [PANEL_W + 24, 40]; opts.paddingBottomRight = [40, 40]; }
-      else { opts.paddingTopLeft = [30, 30]; opts.paddingBottomRight = [30, $panel.outerHeight() + 20]; }
-      return opts;
+    /* ---------- Filters + list ---------- */
+    function matching() {
+      return CF.cafes.filter(function (c) { return CF.matchesFilter(c, state.filter) && CF.matchesQuery(c, state.q); });
+    }
+
+    function renderMarkers() {
+      layer.clearLayers();
+      matching().forEach(function (c) { layer.addLayer(markers[c.id]); });
+      if (state.active) setMarkerActive(state.active, true);
+    }
+
+    function renderList() {
+      var all = matching();
+      var origin = state.me || map.getCenter();
+      origin = { lat: origin.lat, lng: origin.lng };
+      var bounds = map.getBounds();
+      // With a search, show every match; otherwise the cafés in view
+      var list = state.q ? all : all.filter(function (c) { return bounds.contains([c.lat, c.lng]); });
+      list = list.map(function (c) { return { c: c, d: CF.distanceKm(origin, c) }; }).sort(function (a, b) { return a.d - b.d; });
+
+      $("#listCount").text(state.q
+        ? list.length + (list.length === 1 ? " result" : " results")
+        : list.length + (list.length === 1 ? " café" : " cafés") + " in this area");
+      $("#showAll").prop("hidden", state.q || list.length >= all.length).text("Show all " + all.length);
+
+      if (!list.length) {
+        $list.html('<div class="empty" style="grid-column:1/-1;min-width:260px"><i class="bi bi-geo-alt"></i>' +
+          (all.length ? "No cafés in this part of the map." : "No cafés match.") + "</div>");
+      } else {
+        $list.html(list.map(function (x, i) {
+          return CF.cardHTML(x.c, i, { link: false, dist: state.me ? x.d : null });
+        }).join(""));
+        if (state.active) $list.find('.cafe-card[data-id="' + state.active + '"]').addClass("active");
+      }
+      syncSheetHeight();
+    }
+
+    function renderChips() {
+      var $chips = $("#homeChips"), scroll = $chips.scrollLeft();
+      $chips.html(CF.chipsHTML(state.filter)).scrollLeft(scroll);
+    }
+
+    function refresh(fit) {
+      renderChips();
+      renderMarkers();
+      if (state.active && !matching().some(function (c) { return c.id === state.active; })) deselect();
+      if (fit) fitTo(matching()); else renderList();
     }
 
     /* ---------- Selection ---------- */
@@ -109,24 +158,14 @@
       state.active = id;
       setMarkerActive(id, true);
 
-      $list.find(".list-item").removeClass("active");
-      var $item = $list.find('.list-item[data-id="' + id + '"]').addClass("active");
-      if (from !== "list" && $item.length) {
-        var top = $item.position().top + $list.scrollTop() - 60;
-        $list.stop().animate({ scrollTop: top }, 300);
-      }
+      $list.find(".cafe-card").removeClass("active");
+      var card = $list.find('.cafe-card[data-id="' + id + '"]').addClass("active")[0];
+      if (card && from !== "list") card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
 
       showPreview(c);
 
-      if (!isDesktop() && from === "list") setSheet("collapsed");
-      // Keep the marker in the visible part of the map (not under the panel)
-      var zoom = Math.max(map.getZoom(), 15);
-      var pt = map.project([c.lat, c.lng], zoom);
-      if (isDesktop()) pt = pt.subtract([PANEL_W / 2, 0]);
-      else pt = pt.add([0, 60]);
-      var target = map.unproject(pt, zoom);
-      if (from === "marker" && map.getZoom() >= 15 && map.getBounds().pad(-0.2).contains([c.lat, c.lng])) return;
-      map.flyTo(target, zoom, { duration: 0.6 });
+      var keepView = from === "marker" && map.getZoom() >= 15;
+      if (!keepView) moveTo(L.latLng(c.lat, c.lng), Math.max(map.getZoom(), 15), true);
 
       var url = new URL(location.href);
       url.searchParams.set("cafe", id);
@@ -136,7 +175,7 @@
     function deselect() {
       if (state.active) setMarkerActive(state.active, false);
       state.active = null;
-      $list.find(".list-item").removeClass("active");
+      $list.find(".cafe-card").removeClass("active");
       $preview.removeClass("show").attr("aria-hidden", "true");
       var url = new URL(location.href);
       url.searchParams.delete("cafe");
@@ -144,83 +183,73 @@
     }
 
     function showPreview(c) {
+      var dist = state.me ? " · " + CF.fmtDist(CF.distanceKm(state.me, c)) + " away" : "";
       $preview.html(
         '<button class="preview-close" aria-label="Close preview"><i class="bi bi-x"></i></button>' +
         CF.art(c) +
         '<div class="preview-body"><h3>' + esc(c.name) + "</h3>" +
-        '<div class="meta">' + esc(c.category) + "</div>" +
+        '<div class="meta">' + esc(c.category) + esc(dist) + "</div>" +
         '<div class="meta">' + (c.address ? esc(CF.street(c) + ", " + CF.city(c)) : "Address not listed") + "</div>" +
         '<div class="preview-actions">' +
           '<a class="btn-cafe sm" href="cafe.html?id=' + encodeURIComponent(c.id) + '">View café</a>' +
           '<a class="btn-cafe sm ghost" href="' + CF.directionsUrl(c) + '" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right"></i>Directions</a>' +
         "</div></div>"
       ).addClass("show").attr("aria-hidden", "false");
-      // Bookmark inside the preview (re-uses global save handling)
-      $preview.find(".cafe-art").css("position", "relative").append(CF.saveBtn(c));
+      $preview.find(".cafe-art").append(CF.saveBtn(c));
     }
-
-    /* ---------- Mobile bottom sheet ---------- */
-    function setSheet(mode) {
-      $panel.removeClass("expanded collapsed");
-      if (mode) $panel.addClass(mode);
-      $(".map-layout").attr("data-sheet", mode || "half");
-      setTimeout(function () { map.invalidateSize(); }, 360);
-    }
-    $("#sheetHandle").on("click", function () {
-      if ($panel.hasClass("collapsed")) setSheet("");
-      else if ($panel.hasClass("expanded")) setSheet("collapsed");
-      else setSheet("expanded");
-    });
-    $("#mapSearch input").on("focus", function () { if (!isDesktop()) setSheet("expanded"); });
 
     /* ---------- Events ---------- */
+    map.on("moveend", function () {
+      // After a selection the list stays put; after the user pans, it updates to what's in view
+      if (programmatic) {
+        programmatic = false;
+        if (state.active && $list.find('.cafe-card[data-id="' + state.active + '"]').length) return;
+      }
+      renderList();
+      var card = state.active && $list.find('.cafe-card[data-id="' + state.active + '"]')[0];
+      if (card) card.scrollIntoView({ block: "nearest", inline: "center" });
+    });
+
     var t;
-    $("#mapSearch input").on("input", function () {
+    $("#homeSearch input").on("input", function () {
       var v = this.value;
       clearTimeout(t);
-      t = setTimeout(function () { state.q = $.trim(v); render(true); }, 150);
+      t = setTimeout(function () { state.q = $.trim(v); refresh(!!state.q); }, 200);
     });
-    $("#mapSearch").on("submit", function (e) {
-      e.preventDefault();
-      $(this).find("input").trigger("blur");
-      if (!isDesktop()) setSheet("");
-    });
-    $("#mapChips").on("click", "[data-filter]", function () {
-      state.filter = $(this).data("filter");
-      render(true);
-    });
-    $list.on("click", ".list-item", function (e) {
+    $("#homeSearch").on("submit", function (e) { e.preventDefault(); $(this).find("input").trigger("blur"); });
+    $("#homeChips").on("click", "[data-filter]", function () { state.filter = $(this).data("filter"); refresh(true); });
+    $("#showAll").on("click", function () { fitTo(matching()); });
+
+    $list.on("click", ".cafe-card", function (e) {
       if ($(e.target).closest("[data-save]").length) return;
-      select($(this).data("id"), "list");
-    });
-    $list.on("keydown", ".list-item", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select($(this).data("id"), "list"); }
+      var id = $(this).data("id");
+      if (state.active === id) location.href = "cafe.html?id=" + encodeURIComponent(id); // second tap opens the café
+      else select(id, "list");
     });
     $preview.on("click", ".preview-close", deselect);
     map.on("click", deselect);
     $(document).on("keydown", function (e) { if (e.key === "Escape") deselect(); });
 
-    // Keep marker colour in sync with saved state
     $(document).on("cafe:saved", function (e, id, on) {
-      var m = markers[id];
-      if (!m) return;
-      m.setIcon(CF.pinIcon(on));
+      if (markers[id]) markers[id].setIcon(CF.pinIcon(on));
       if (state.active === id) setMarkerActive(id, true);
-      if (state.filter === "saved") render(false);
+      if (state.filter === "saved") refresh(false);
     });
-
-    $(window).on("resize", function () { map.invalidateSize(); });
+    $(window).on("resize", function () { syncSheetHeight(); map.invalidateSize(); });
 
     /* ---------- Start ---------- */
-    render(false);
+    renderChips();
+    renderMarkers();
+    syncSheetHeight();
     var initial = CF.param("cafe");
     if (initial && CF.byId(initial)) {
-      setTimeout(function () { select(initial, "url"); }, 150);
+      renderList();
+      setTimeout(function () { select(initial, "url"); }, 100);
+    } else if (state.filter !== "all") {
+      fitTo(matching(), true);
     } else {
-      map.fitBounds(L.latLngBounds(CF.cafes.filter(function (c) {
-        // fit to downtown cluster on first load (ignore far-out suburbs)
-        return c.lat > 43.63 && c.lat < 43.69 && c.lng > -79.46 && c.lng < -79.33;
-      }).map(function (c) { return [c.lat, c.lng]; })), fitPadding({ maxZoom: 15 }));
+      // Start on downtown, where most of the cafés are
+      fitTo(CF.cafes.filter(function (c) { return c.lat > 43.64 && c.lat < 43.675 && c.lng > -79.43 && c.lng < -79.37; }), true);
     }
   });
 })(jQuery);

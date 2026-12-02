@@ -3,33 +3,26 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Saved · Café Finder</title>
+    <title>Saved · Cafe Finder</title>
     <meta name="theme-color" content="#66281F">
 
     <!-- BOOTSTRAP 5 + ICONS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <!-- FONTS -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
 
     <link href="style.css" rel="stylesheet">
 </head>
 
 <body data-page="saved">
     <main class="page">
-        <div class="page-head">
-            <span class="eyebrow">Your list</span>
-            <h1>Saved cafés</h1>
-            <p>Places to try and the ones you keep going back to.</p>
-        </div>
+        <h1 class="page-title">Saved</h1>
+        <p class="page-sub">Cafés to try and the ones you keep going back to.</p>
         <div class="seg" role="tablist" aria-label="Saved lists">
             <button type="button" role="tab" data-tab="saved" class="active">Want to try<span class="n" id="nSaved">0</span></button>
             <button type="button" role="tab" data-tab="favs">Favourites<span class="n" id="nFavs">0</span></button>
         </div>
-        <div class="cafe-grid" id="savedGrid" style="margin-top:20px"></div>
+        <div class="cafe-grid" id="savedGrid"></div>
     </main>
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"

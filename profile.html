@@ -3,33 +3,30 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Profile · Café Finder</title>
+    <title>Profile · Cafe Finder</title>
     <meta name="theme-color" content="#66281F">
 
     <!-- BOOTSTRAP 5 + ICONS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <!-- FONTS -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
 
     <link href="style.css" rel="stylesheet">
 </head>
 
-<body data-page="profile">
-    <main class="page profile-wrap">
-        <header class="profile-header">
-            <div class="avatar-lg"><img src="circle.png" alt="Profile picture"></div>
-            <div>
-                <div class="hello" id="profileHello">Hello</div>
-                <h1 id="profileName">Megan T.</h1>
-                <p class="bio" id="profileBio"></p>
-            </div>
-            <button type="button" class="btn-cafe sm ghost edit" data-edit-profile><i class="bi bi-pencil"></i>Edit</button>
-        </header>
+<body data-page="profile" class="profile-page">
+    <!-- Original red profile header -->
+    <div class="profile-section">
+        <div class="profile-inner">
+            <img class="profile-pic" src="circle.png" alt="Profile Picture">
+            <h1>Hello</h1>
+            <p class="name" id="profileName">Megan T.</p>
+            <p class="bio" id="profileBio"></p>
+            <button type="button" class="btn-cafe sm edit" data-edit-profile><i class="bi bi-pencil"></i>Edit</button>
+        </div>
+    </div>
 
+    <main class="profile-body">
         <div class="stats">
             <a class="stat" href="saved.html"><strong id="statSaved">0</strong><span>Saved</span></a>
             <a class="stat" href="saved.html?tab=favs"><strong id="statFavs">0</strong><span>Favourites</span></a>
@@ -38,31 +35,33 @@
 
         <section class="section">
             <div class="section-head"><h2>Saved</h2><a href="saved.html">See all</a></div>
-            <div class="rail" id="profileSaved"></div>
+            <div class="horizontal-scroll" id="profileSaved"></div>
         </section>
 
         <section class="section">
             <div class="section-head"><h2>Favourites</h2><a href="saved.html?tab=favs">See all</a></div>
-            <div class="rail" id="profileFavs"></div>
+            <div class="horizontal-scroll" id="profileFavs"></div>
         </section>
 
         <section class="section">
             <div class="section-head" id="recentHead"><h2>Recently viewed</h2><a href="#recentHead" class="clear-recent" role="button" hidden>Clear</a></div>
-            <div class="rail" id="profileRecent"></div>
+            <div class="horizontal-scroll" id="profileRecent"></div>
         </section>
 
         <section class="section">
-            <div class="section-head"><div><h2>What you love</h2><span class="muted" style="font-size:13px">Shapes the picks on your Home page</span></div></div>
+            <div class="section-head"><div><h2>Favourite type</h2><span class="muted" style="font-size:13px">Your Home map opens with this filter</span></div></div>
             <div class="chips" id="prefChips" style="flex-wrap:wrap"></div>
         </section>
 
+        <!-- Original options list, now with working links -->
         <section class="section">
             <div class="section-head"><h2>Settings</h2></div>
-            <div class="settings-list">
-                <button type="button" data-edit-profile><span class="ico"><i class="bi bi-person"></i></span><span>Edit profile<span class="sub">Name and short bio</span></span><i class="bi bi-chevron-right chev"></i></button>
-                <a href="findcafe.html"><span class="ico"><i class="bi bi-map"></i></span><span>Café map<span class="sub">Browse every café on the map</span></span><i class="bi bi-chevron-right chev"></i></a>
-                <button type="button" id="clearRecent"><span class="ico"><i class="bi bi-clock-history"></i></span><span>Clear recently viewed<span class="sub">Remove your browsing history</span></span><i class="bi bi-chevron-right chev"></i></button>
-                <button type="button" id="resetAll" class="danger"><span class="ico"><i class="bi bi-arrow-counterclockwise"></i></span><span>Reset all data<span class="sub">Saved cafés, favourites, profile</span></span><i class="bi bi-chevron-right chev"></i></button>
+            <div class="options">
+                <button type="button" data-edit-profile><i class="bi bi-gear lead"></i><span>Edit profile<span class="sub">Name and short bio</span></span><i class="bi bi-chevron-right chev"></i></button>
+                <a class="nav-link" href="saved.html"><i class="bi bi-bookmark lead"></i><span>Saved<span class="sub">Cafés to try and favourites</span></span><i class="bi bi-chevron-right chev"></i></a>
+                <a class="nav-link" href="index.html"><i class="bi bi-geo-alt lead"></i><span>Explore<span class="sub">Browse cafés on the map</span></span><i class="bi bi-chevron-right chev"></i></a>
+                <button type="button" id="clearRecent"><i class="bi bi-clock-history lead"></i><span>Clear recently viewed<span class="sub">Remove your browsing history</span></span><i class="bi bi-chevron-right chev"></i></button>
+                <button type="button" id="resetAll" class="danger"><i class="bi bi-arrow-counterclockwise lead"></i><span>Reset all data<span class="sub">Saved cafés, favourites, profile</span></span><i class="bi bi-chevron-right chev"></i></button>
             </div>
             <p class="foot-note">Your saved cafés and profile are stored on this device only.</p>
         </section>
