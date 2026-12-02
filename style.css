@@ -959,3 +959,55 @@ a.stat:hover { border-color: var(--line-strong); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* =========================================================
+   Red accents — Berry Brown header & profile banner,
+   Rosewood Red buttons (like the original app's red header).
+   Delete this section to go back to the lighter look.
+   ========================================================= */
+.topbar {
+  background: rgba(102, 40, 31, 0.97);
+  border-bottom-color: rgba(0, 0, 0, 0.12);
+}
+.topbar .brand { color: #F6EFEA; }
+.topbar .brand em { color: #E3B8B1; }
+.topbar .brand-mark { background: #F6EFEA; color: var(--berry); }
+.topnav a { color: rgba(246, 239, 234, 0.72); }
+.topnav a:hover, .topnav a.active { color: #FFFFFF; background: rgba(255, 255, 255, 0.14); }
+.topbar-avatar { border-color: rgba(255, 255, 255, 0.35); }
+
+.tabbar a.active { color: var(--rosewood); }
+
+.btn-cafe { background: var(--rosewood); border-color: var(--rosewood); }
+.btn-cafe:hover { background: var(--berry); border-color: var(--berry); }
+.chip.active { background: var(--rosewood); border-color: var(--rosewood); }
+.chip.active i { color: #F3D6D1; }
+.hero h1 em { color: var(--rosewood); }
+.section-head a { color: var(--rosewood); }
+.save-btn.on { color: var(--rosewood); }
+.pin { background: var(--rosewood); }
+.pin.saved { background: var(--berry); }
+.pin-wrap.active .pin { background: var(--berry); box-shadow: 0 0 0 6px rgba(153, 77, 71, 0.30), 0 3px 10px rgba(102, 40, 31, 0.35); }
+
+.profile-header {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.10) 0%, transparent 55%),
+    linear-gradient(150deg, var(--berry) 0%, var(--rosewood) 100%);
+  border-color: transparent;
+  color: #F6EFEA;
+}
+.profile-header h1 { color: #FFFFFF; }
+.profile-header .hello { color: #E9C3BC; }
+.profile-header .bio { color: rgba(246, 239, 234, 0.85); }
+.profile-header .btn-cafe.ghost { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); color: #FFFFFF; }
+.profile-header .btn-cafe.ghost:hover { background: rgba(255, 255, 255, 0.24); }
+.settings-list .ico { background: var(--blush); color: var(--rosewood); }
+
+/* Stats stay inside very narrow screens */
+.stat { min-width: 0; }
+@media (max-width: 380px) {
+  .stats { gap: 8px; }
+  .stat { padding: 12px; }
+  .stat strong { font-size: 22px; }
+  .stat span { font-size: 11.5px; display: block; line-height: 1.3; }
+}
